@@ -1,0 +1,6 @@
+{
+  "name": "Desktop Portfolio",
+  "description": "An interactive personal website designed like a physical desk with draggable items.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
