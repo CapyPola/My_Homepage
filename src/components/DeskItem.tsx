@@ -78,6 +78,7 @@ export default function DeskItem({
   const lastTimeRef = useRef(performance.now());
   const physicsFrameId = useRef<number | null>(null);
   const hasMovedRef = useRef(false);
+  const lastTapRef = useRef<number>(0);
 
   // Keep our local coordinates synchronized with props.offset from parent collision solver
   useEffect(() => {
@@ -385,7 +386,18 @@ export default function DeskItem({
     isDraggingRef.current = false;
 
     if (!hasMovedRef.current) {
-      onSingleClick();
+      const now = Date.now();
+      const DOUBLE_TAP_TIMEOUT = 350;
+      
+      if (now - lastTapRef.current < DOUBLE_TAP_TIMEOUT) {
+        // Second tap detected - treat as double click
+        onDoubleClick();
+        lastTapRef.current = 0;
+      } else {
+        // First tap detected - treat as single click
+        onSingleClick();
+        lastTapRef.current = now;
+      }
       return;
     }
 
@@ -513,10 +525,6 @@ export default function DeskItem({
         stiffness: 150,
         damping: 32,
         mass: 1.0
-      }}
-      onDoubleClick={(e) => {
-        e.stopPropagation();
-        onDoubleClick();
       }}
       className="absolute cursor-grab active:cursor-grabbing select-none group touch-none overflow-visible"
       style={{ 

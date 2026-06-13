@@ -675,7 +675,7 @@ export default function App() {
     <div 
       ref={constraintsRef}
       id="main-desk-canvas"
-      className="relative w-screen h-screen overflow-hidden font-sans selection:bg-stone-200 selection:text-[#2A2A2A]"
+      className="relative w-screen h-[100dvh] min-h-[100dvh] overflow-hidden touch-none overscroll-none font-sans selection:bg-stone-200 selection:text-[#2A2A2A]"
       style={{
         backgroundColor: '#EBE9E4', // Warm wooden/paper canvas tone
       }}

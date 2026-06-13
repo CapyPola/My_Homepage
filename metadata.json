@@ -1,5 +1,5 @@
 {
-  "name": "Desktop Portfolio",
+  "name": "CapyPola 导航页",
   "description": "An interactive personal website designed like a physical desk with draggable items.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
