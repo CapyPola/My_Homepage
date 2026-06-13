@@ -146,6 +146,7 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
   const [scale, setScale] = useState(1);
   const [hoverRot, setHoverRot] = useState({ x: 0, y: 0 });
   const [isHovering, setIsHovering] = useState(false);
+  const [isDragging, setIsDragging] = useState(false); // Use state instead of ref for transition control
   const containerRef = useRef<HTMLDivElement>(null);
   const isOpen = currentPage > 0;
 
@@ -184,7 +185,7 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
   // Click handler: distinguish between opening and turning
   const handleBookClick = (e: React.MouseEvent<HTMLDivElement>) => {
     // If dragging happened, don't trigger click
-    if (isDraggingRef.current) return;
+    if (isDraggingInternalRef.current) return;
 
     const rect = e.currentTarget.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
@@ -223,18 +224,19 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
   };
 
   // Mouse/Touch Drag for flipping
-  const isDraggingRef = useRef(false);
   const dragStartX = useRef(0);
+  const isDraggingInternalRef = useRef(false);
 
   const startDrag = (clientX: number) => {
     dragStartX.current = clientX;
-    isDraggingRef.current = false;
+    isDraggingInternalRef.current = false;
   };
 
   const moveDrag = (clientX: number) => {
     const deltaX = clientX - dragStartX.current;
     if (Math.abs(deltaX) > 10) {
-      isDraggingRef.current = true;
+      if (!isDragging) setIsDragging(true);
+      isDraggingInternalRef.current = true;
     }
   };
 
@@ -247,9 +249,11 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
         handleNextPage();
       }
     }
+    
+    setIsDragging(false);
     // Small delay to ensure click handler doesn't fire if we dragged
     setTimeout(() => {
-      isDraggingRef.current = false;
+      isDraggingInternalRef.current = false;
     }, 50);
   };
 
@@ -345,9 +349,7 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
                 transform: isOpen 
                   ? `rotateX(${hoverRot.x + 5}deg) rotateY(${hoverRot.y}deg) rotateZ(0deg)` 
                   : `rotateX(${hoverRot.x}deg) rotateY(${hoverRot.y}deg) rotateZ(0deg) translateX(-205px)`,
-                transition: isDraggingRef.current 
-                   ? "none" 
-                   : "transform 0.8s cubic-bezier(0.22, 1, 0.36, 1)",
+                transition: "transform 0.8s cubic-bezier(0.22, 1, 0.36, 1)",
                 willChange: "transform"
               }}
             >
@@ -366,8 +368,19 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
                 <div className="w-3 h-5 rounded bg-black/60 shadow-inner border border-white/5" />
               </div>
 
-              {/* 3D Sheets */}
+              {/* 3D Sheets with Windowing for Performance */}
               {Array.from({ length: totalSheets }).map((_, sheetIdx) => {
+                // Optimization: Only render sheets near the current page, or covers
+                // This prevents crashes on mobile due to too many 3D layers
+                const isNearCurrent = Math.abs(sheetIdx - currentPage) <= 6; // Increased buffer for smoother transition visibility
+                const isCover = sheetIdx === 0 || sheetIdx === totalSheets - 1;
+                
+                if (!isNearCurrent && !isCover) {
+                  // For far away sheets, we render a thin stack representation 
+                  const isVisibleInStack = sheetIdx % 8 === 0;
+                  if (!isVisibleInStack) return null;
+                }
+
                 const isFlipped = sheetIdx < currentPage;
                 const zIndex = isFlipped ? sheetIdx : totalSheets - sheetIdx;
                 const angle = isFlipped ? -180 : 0;
@@ -491,7 +504,7 @@ function renderPageContent(
               <img 
                 src="https://bu.dusays.com/2026/06/13/6a2d6ebf79e9a.png" 
                 alt="Cover"
-                className="w-full h-full object-cover grayscale-[10%] contrast-110 saturate-[90%]"
+                className="w-full h-full object-cover grayscale-[10%] contrast-110 saturate-[90%] select-none pointer-events-none"
                 referrerPolicy="no-referrer"
                 draggable={false}
               />
@@ -568,12 +581,13 @@ function renderPageContent(
       {photo ? (
         <div className="w-full h-full flex flex-col items-center justify-center">
           {/* Pure Image View with subtle depth shadow */}
-          <div className="relative w-full h-full flex items-center justify-center">
+          <div className="relative w-full h-full flex items-center justify-center pointer-events-none select-none">
             <img 
               src={photo.url} 
               alt={photo.caption}
-              className="max-w-full max-h-full object-contain shadow-[0_4px_16px_rgba(0,0,0,0.3)]"
+              className="max-w-full max-h-full object-contain shadow-[0_4px_16px_rgba(0,0,0,0.3)] select-none pointer-events-none"
               loading="lazy"
+              draggable={false}
             />
           </div>
         </div>
