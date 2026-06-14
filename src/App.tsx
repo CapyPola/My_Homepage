@@ -719,7 +719,7 @@ export default function App() {
       </main>
 
       {/* Interactive Sub-Pages Fullscreen Overlay Deck */}
-      <AnimatePresence mode="wait">
+      <AnimatePresence>
         {currentSubpage === 'photography' && (
           <LomographyPage 
             key="photo"

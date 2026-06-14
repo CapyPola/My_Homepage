@@ -423,60 +423,6 @@ const COLLECTED_ALBUMS: Album[] = [
   }
 ];
 
-// Wood side panel geometry is handled natively by high-fidelity SVG clip-paths and cross-browser CSS polygons.
-function generateHollowCratePanelClipPath(isLeft: boolean): string {
-  let outerPoints: string[];
-  if (isLeft) {
-    // Left panel: X=0 is back (Y=0, tall), X=204 is front (Y=65, short)
-    outerPoints = [
-      "0px 0px",
-      "204px 65px",
-      "204px 165px",
-      "0px 165px",
-      "0px 0px"
-    ];
-  } else {
-    // Right panel: X=0 is front (Y=65, short), X=204 is back (Y=0, tall)
-    outerPoints = [
-      "0px 65px",
-      "204px 0px",
-      "204px 165px",
-      "0px 165px",
-      "0px 65px"
-    ];
-  }
-
-  const lx = 78;
-  const rx = 126;
-  const cy = 106;
-  const r = 11;
-
-  const innerPoints: string[] = [];
-  
-  // Left side arc going counter-clockwise (270 deg / top-center flat down to 90 deg / bottom-center flat)
-  const leftArcSegments = 12;
-  for (let i = 0; i <= leftArcSegments; i++) {
-    const angle = (1.5 * Math.PI) - (i * Math.PI) / leftArcSegments;
-    const x = (lx + r * Math.cos(angle)).toFixed(1);
-    const y = (cy + r * Math.sin(angle)).toFixed(1);
-    innerPoints.push(`${x}px ${y}px`);
-  }
-
-  // Right side arc going counter-clockwise (90 deg / bottom-center flat down to -90 deg / top-center flat)
-  const rightArcSegments = 12;
-  for (let i = 0; i <= rightArcSegments; i++) {
-    const angle = (0.5 * Math.PI) - (i * Math.PI) / rightArcSegments;
-    const x = (rx + r * Math.cos(angle)).toFixed(1);
-    const y = (cy + r * Math.sin(angle)).toFixed(1);
-    innerPoints.push(`${x}px ${y}px`);
-  }
-
-  // Connect back to the start of inner points to close the inner polygon
-  innerPoints.push(innerPoints[0]);
-
-  return `polygon(evenodd, ${outerPoints.join(", ")}, ${innerPoints.join(", ")})`;
-}
-
 export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
@@ -484,10 +430,13 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
   const [isFlipped, setIsFlipped] = useState(false);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isInspectDragging, setIsInspectDragging] = useState(false);
+  const [isRecordOut, setIsRecordOut] = useState(false);
+  const [recordInitialRotation, setRecordInitialRotation] = useState(0);
   
   const [scale, setScale] = useState(1);
   const [isMobile, setIsMobile] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const touchStartDist = useRef<number | null>(null);
 
   useEffect(() => {
     const handleResize = () => {
@@ -517,6 +466,55 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
   const [isDragging, setIsDragging] = useState(false);
   const dragStart = useRef({ x: 0, y: 0 });
   const dragDistanceRef = useRef(0);
+
+  useEffect(() => {
+    const handleWheel = (e: WheelEvent) => {
+      // Zoom logic
+      if (inspectedAlbum) return;
+      
+      const isOverBox = containerRef.current?.contains(e.target as Node);
+      if (isOverBox || isDragging) {
+        if (e.cancelable) e.preventDefault();
+        const delta = e.deltaY;
+        const zoomFactor = 0.0015;
+        setScale(prev => Math.max(0.35, Math.min(1.8, prev - delta * zoomFactor)));
+      }
+    };
+
+    const handleTouchMoveGlobal = (e: TouchEvent) => {
+      if (inspectedAlbum) return;
+
+      if (e.touches.length === 2) {
+        // Pinch to zoom logic
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+
+        if (touchStartDist.current !== null) {
+          const delta = dist - touchStartDist.current;
+          const zoomFactor = 0.006;
+          setScale(prev => Math.max(0.35, Math.min(1.8, prev + delta * zoomFactor)));
+          if (e.cancelable) e.preventDefault();
+        }
+        touchStartDist.current = dist;
+      }
+    };
+
+    const handleTouchEndGlobal = () => {
+      touchStartDist.current = null;
+    };
+
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    window.addEventListener('touchmove', handleTouchMoveGlobal, { passive: false });
+    window.addEventListener('touchend', handleTouchEndGlobal);
+
+    return () => {
+      window.removeEventListener('wheel', handleWheel);
+      window.removeEventListener('touchmove', handleTouchMoveGlobal);
+      window.removeEventListener('touchend', handleTouchEndGlobal);
+    };
+  }, [inspectedAlbum, isDragging]);
 
   // Fully block viewport scrolls and pull-to-refresh when dragging the 3D record box
   useEffect(() => {
@@ -709,18 +707,28 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.98 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.98 }}
+      initial={{ opacity: 0, filter: 'blur(20px)' }}
+      animate={{ opacity: 1, filter: 'blur(0px)' }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 1, ease: 'easeOut' }}
       style={{ 
         backgroundColor: 'rgba(255, 255, 255, 0.01)',
         backdropFilter: 'blur(16px) saturate(160%)',
         WebkitBackdropFilter: 'blur(16px) saturate(160%)'
       }}
-      transition={{ type: "spring", stiffness: 320, damping: 25 }}
       className="fixed inset-0 z-50 text-stone-800 p-6 md:p-12 overflow-y-auto flex flex-col justify-between select-none"
     >
-      {/* Decorative organic paper fiber overlay to match the desktop */}
+      {/* Decoratve organic paper fiber overlay */}
+      <svg style={{ position: 'absolute', width: 0, height: 0, opacity: 0, pointerEvents: 'none' }}>
+        <defs>
+          <clipPath id="leftPanelClip" clipPathUnits="objectBoundingBox">
+            <path d="M 0 0 L 1 0.394 L 1 1 L 0 1 Z M 0.382 0.576 L 0.618 0.576 A 0.054 0.067 0 0 1 0.672 0.642 A 0.054 0.067 0 0 1 0.618 0.709 L 0.382 0.709 A 0.054 0.067 0 0 1 0.328 0.642 A 0.054 0.067 0 0 1 0.382 0.576 Z" fillRule="evenodd" clipRule="evenodd" />
+          </clipPath>
+          <clipPath id="rightPanelClip" clipPathUnits="objectBoundingBox">
+            <path d="M 0 0.394 L 1 0 L 1 1 L 0 1 Z M 0.382 0.576 L 0.618 0.576 A 0.054 0.067 0 0 1 0.672 0.642 A 0.054 0.067 0 0 1 0.618 0.709 L 0.382 0.709 A 0.054 0.067 0 0 1 0.328 0.642 A 0.054 0.067 0 0 1 0.382 0.576 Z" fillRule="evenodd" clipRule="evenodd" />
+          </clipPath>
+        </defs>
+      </svg>
       <div 
         className="absolute inset-0 pointer-events-none opacity-[0.05] mix-blend-multiply z-0"
         style={{
@@ -794,19 +802,6 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                   transformStyle: 'preserve-3d',
                 }}
               >
-              {/* High-fidelity vector clip path definitions for box side panels to guarantee ultra-smooth, gap-free hollow cutouts */}
-              <svg width="0" height="0" className="absolute pointer-events-none">
-                <defs>
-                  <clipPath id="leftPanelClip" clipPathUnits="userSpaceOnUse">
-                    <path fillRule="evenodd" d="M 0 0 L 204 65 L 204 165 L 0 165 Z M 78 95 L 126 95 A 11 11 0 0 1 137 106 A 11 11 0 0 1 126 117 L 78 117 A 11 11 0 0 1 67 106 A 11 11 0 0 1 78 95 Z" />
-                  </clipPath>
-                  <clipPath id="rightPanelClip" clipPathUnits="userSpaceOnUse">
-                    <path fillRule="evenodd" d="M 0 65 L 204 0 L 204 165 L 0 165 Z M 78 95 L 126 95 A 11 11 0 0 1 137 106 A 11 11 0 0 1 126 117 L 78 117 A 11 11 0 0 1 67 106 A 11 11 0 0 1 78 95 Z" />
-                  </clipPath>
-                </defs>
-              </svg>
-              
-              {/* Rotating Box Model Wrapper */}
               <div
                 className="absolute inset-0 select-none pb-12"
                 style={{
@@ -909,8 +904,10 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                           setIsInspectDragging(false);
                           mvRotateX.set(0);
                           mvRotateY.set(0);
+                          setRecordInitialRotation(Math.floor(Math.random() * 360));
                           setInspectedAlbum(album);
                           setIsFlipped(false);
+                          setIsRecordOut(false);
                           playFeedback();
                         }
                       }}
@@ -931,11 +928,11 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                       {/* 3D Volumetric Cardboard Sleeve Sandwich (3px thickness) */}
                       <div className="absolute inset-0 w-full h-full" style={{ transformStyle: 'preserve-3d' }}>
                         
-        {/* 1. FRONT FACE (at Z = 1.5px) */}
+                  {/* 1. FRONT FACE (at Z = 1.6px) */}
                         <div 
                           className="absolute inset-0 rounded-none overflow-hidden bg-stone-200 border border-[#1a130b]/55"
                           style={{
-                            transform: 'translateZ(1.5px)',
+                            transform: 'translateZ(1.6px)', // Extra 0.1px to prevent rounding errors on mobile
                             transformStyle: 'preserve-3d',
                             backfaceVisibility: 'hidden',
                             WebkitBackfaceVisibility: 'hidden',
@@ -976,11 +973,11 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                           <div className="absolute top-0 bottom-0 left-0 w-2 bg-gradient-to-r from-black/45 to-transparent pointer-events-none" />
                         </div>
 
-                        {/* 2. BACK FACE - Rich Album Info (at Z = -1.5px) */}
+                        {/* 2. BACK FACE - Rich Album Info (at Z = -1.6px) */}
                         <div 
                           className="absolute inset-0 rounded-none bg-[#D8D4CC] p-6 flex flex-col border border-stone-400"
                           style={{
-                            transform: 'translateZ(-1.5px) rotateY(180deg)',
+                            transform: 'translateZ(-1.6px) rotateY(180deg)',
                             backfaceVisibility: 'hidden',
                             WebkitBackfaceVisibility: 'hidden',
                             boxShadow: 'inset 0 0 30px rgba(0,0,0,0.1)'
@@ -1034,6 +1031,8 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                             transformOrigin: 'top center',
                             borderLeft: '1px solid rgba(0,0,0,0.15)',
                             borderRight: '1px solid rgba(0,0,0,0.15)',
+                            backfaceVisibility: 'hidden',
+                            WebkitBackfaceVisibility: 'hidden',
                           }}
                         />
 
@@ -1046,6 +1045,8 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                             transformOrigin: 'bottom center',
                             borderLeft: '1px solid rgba(0,0,0,0.15)',
                             borderRight: '1px solid rgba(0,0,0,0.15)',
+                            backfaceVisibility: 'hidden',
+                            WebkitBackfaceVisibility: 'hidden',
                           }}
                         />
 
@@ -1058,6 +1059,8 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                             transformOrigin: 'left center',
                             borderTop: '1px solid rgba(0,0,0,0.12)',
                             borderBottom: '1px solid rgba(0,0,0,0.12)',
+                            backfaceVisibility: 'hidden',
+                            WebkitBackfaceVisibility: 'hidden',
                           }}
                         />
 
@@ -1070,6 +1073,8 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                             transformOrigin: 'right center',
                             borderTop: '1px solid rgba(0,0,0,0.12)',
                             borderBottom: '1px solid rgba(0,0,0,0.12)',
+                            backfaceVisibility: 'hidden',
+                            WebkitBackfaceVisibility: 'hidden',
                           }}
                         />
 
@@ -1107,7 +1112,7 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                         : 'rgba(255, 255, 255, 0.15)', // More transparent high-clarity base
                       backdropFilter: isMobile ? 'none' : 'blur(8px)',
                       WebkitBackdropFilter: isMobile ? 'none' : 'blur(8px)',
-                      willChange: 'transform, backdrop-filter',
+                      willChange: isMobile ? 'transform' : 'transform, backdrop-filter',
                     }}
                   >
                     {/* Glossy Reflective Highlight for Mobile Only */}
@@ -1211,7 +1216,7 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                         : 'rgba(255, 255, 255, 0.15)', // Clear high-clarity base
                       backdropFilter: isMobile ? 'none' : 'blur(8px)',
                       WebkitBackdropFilter: isMobile ? 'none' : 'blur(8px)',
-                      willChange: 'transform, backdrop-filter',
+                      willChange: isMobile ? 'transform' : 'transform, backdrop-filter',
                     }}
                   >
                     {/* Glossy Reflective Highlight for Mobile Only */}
@@ -1292,8 +1297,12 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                       backgroundImage: 'url("https://bu.dusays.com/2026/06/12/6a2c0cc9839e6.jpg")',
                       backgroundSize: 'cover',
                       backgroundPosition: 'center',
-                      clipPath: generateHollowCratePanelClipPath(true),
+                      clipPath: 'url(#leftPanelClip)',
+                      WebkitClipPath: 'url(#leftPanelClip)',
                       boxShadow: '-2px 0 10px rgba(0,0,0,0.15)',
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                      transform: 'translateZ(0)',
                     }}
                   />
 
@@ -1307,8 +1316,11 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                       backgroundPosition: 'center',
                       backgroundColor: 'rgba(38, 19, 8, 0.65)',
                       backgroundBlendMode: 'multiply',
-                      clipPath: generateHollowCratePanelClipPath(true),
+                      clipPath: 'url(#leftPanelClip)',
+                      WebkitClipPath: 'url(#leftPanelClip)',
                       transformStyle: 'preserve-3d',
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
                     }}
                   />
 
@@ -1419,8 +1431,12 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                       backgroundImage: 'url("https://bu.dusays.com/2026/06/12/6a2c0cc9839e6.jpg")',
                       backgroundSize: 'cover',
                       backgroundPosition: 'center',
-                      clipPath: generateHollowCratePanelClipPath(false),
+                      clipPath: 'url(#rightPanelClip)',
+                      WebkitClipPath: 'url(#rightPanelClip)',
                       boxShadow: '2px 0 10px rgba(0,0,0,0.15)',
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                      transform: 'translateZ(0)',
                     }}
                   />
 
@@ -1434,8 +1450,11 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                       backgroundPosition: 'center',
                       backgroundColor: 'rgba(38, 19, 8, 0.65)',
                       backgroundBlendMode: 'multiply',
-                      clipPath: generateHollowCratePanelClipPath(false),
+                      clipPath: 'url(#rightPanelClip)',
+                      WebkitClipPath: 'url(#rightPanelClip)',
                       transformStyle: 'preserve-3d',
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
                     }}
                   />
 
@@ -1643,6 +1662,7 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
             }}
             onDoubleClick={() => {
               setInspectedAlbum(null);
+              setIsRecordOut(false);
               setIsInspectDragging(false);
               mvRotateX.set(0);
               mvRotateY.set(0);
@@ -1667,11 +1687,7 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                 }}
                 onDoubleClick={(e) => {
                   e.stopPropagation();
-                  const currentY = mvRotateY.get();
-                  const targetY = isFlipped ? Math.round(currentY / 180) * 180 - 180 : Math.round(currentY / 180) * 180 + 180;
-                  animate(mvRotateX, 0, { type: "spring", damping: 25, stiffness: 200 });
-                  animate(mvRotateY, targetY, { type: "spring", damping: 25, stiffness: 200 });
-                  setIsFlipped(!isFlipped);
+                  setIsRecordOut(!isRecordOut);
                   playFeedback();
                 }}
               >
@@ -1690,19 +1706,52 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                     transformStyle: 'preserve-3d',
                   }}
                   onDoubleClick={(e) => {
-                    // Optionally allow double clicking the record to flip it, 
-                    // or just let it close if we don't stop propagation.
-                    // The user said "double click blank area", so I'll keep the flip logic or just nothing.
-                    // Let's make double-clicking the record FLIP it, and double clicking space CLOSE it.
+                    // Double clicking the sleeve now toggles the record slide-out interaction
                     e.stopPropagation();
-                    const currentY = mvRotateY.get();
-                    const targetY = isFlipped ? Math.round(currentY / 180) * 180 - 180 : Math.round(currentY / 180) * 180 + 180;
-                    animate(mvRotateX, 0, { type: "spring", damping: 25, stiffness: 200 });
-                    animate(mvRotateY, targetY, { type: "spring", damping: 25, stiffness: 200 });
-                    setIsFlipped(!isFlipped);
+                    setIsRecordOut(!isRecordOut);
                     playFeedback();
                   }}
                 >
+                  {/* VINYL DISC (The Record itself) - Slides out from the right */}
+                  <motion.div
+                    initial={false}
+                    animate={{ 
+                      x: isRecordOut ? (isMobile ? '45%' : '60%') : '0%',
+                      rotate: isPlaying ? [recordInitialRotation, recordInitialRotation + 360] : recordInitialRotation
+                    }}
+                    transition={{
+                      x: { type: "spring", damping: 25, stiffness: 120 },
+                      rotate: { 
+                        duration: isPlaying ? 3 : 0.6, 
+                        ease: isPlaying ? "linear" : "easeOut", 
+                        repeat: isPlaying ? Infinity : 0 
+                      }
+                    }}
+                    className="absolute top-[5%] bottom-[5%] aspect-square rounded-full z-[-1]"
+                    style={{ 
+                      right: '5%',
+                      backgroundColor: '#0a0a0a',
+                      boxShadow: '5px 0 25px rgba(0,0,0,0.3), inset 0 0 30px rgba(0,0,0,0.2)',
+                      transformStyle: 'preserve-3d',
+                      backgroundImage: 'url("https://bu.dusays.com/2026/06/14/6a2eb08d219b8.png")',
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center'
+                    }}
+                  >
+                    {/* Vinyl Center Label */}
+                    <div className="absolute inset-[33%] rounded-full flex items-center justify-center overflow-hidden">
+                      <img 
+                        src={inspectedAlbum.cover} 
+                        className="w-full h-full object-cover" 
+                        alt="" 
+                      />
+                      {/* Record center hole */}
+                      <div className="absolute w-2.5 h-2.5 rounded-full bg-stone-950 border border-white/10 shadow-inner z-20" />
+                    </div>
+                    {/* Vinyl Shimmer Effect */}
+                    <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-transparent via-white/10 to-transparent rotate-45 pointer-events-none" />
+                  </motion.div>
+
                   {/* Sleeve Thickness Edges (Polished 3D Box Construction) */}
                   <div className="absolute top-0 bottom-0 left-0 w-[6px] bg-stone-500" style={{ transform: 'translateX(-3px) rotateY(-90deg)' }} />
                   <div className="absolute top-0 bottom-0 right-0 w-[6px] bg-stone-500" style={{ transform: 'translateX(3px) rotateY(90deg)' }} />
@@ -1715,7 +1764,7 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                     style={{ 
                       backfaceVisibility: 'hidden', 
                       WebkitBackfaceVisibility: 'hidden',
-                      transform: 'translateZ(3px)' 
+                      transform: 'translateZ(3.1px)' 
                     }}
                   >
                     <img 
@@ -1733,7 +1782,7 @@ export default function VinylPage({ onClose, playFeedback }: VinylPageProps) {
                     style={{ 
                       backfaceVisibility: 'hidden', 
                       WebkitBackfaceVisibility: 'hidden',
-                      transform: 'rotateY(180deg) translateZ(3px)',
+                      transform: 'rotateY(180deg) translateZ(3.1px)',
                       boxShadow: 'inset 0 0 60px rgba(0,0,0,0.1)'
                     }}
                   >

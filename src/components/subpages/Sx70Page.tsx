@@ -1,139 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, ChevronLeft, ChevronRight, BookOpen, Layers, Edit2, Info } from 'lucide-react';
-
-/* =========================================================================================
-   📊 PHOTO ALBUM CUSTOMIZATION REGION (照片自定义区域)
-   =========================================================================================
-   Here is the unified list of photographs for the Polaroid SX-70 3D Album.
-   You can easily edit, delete, or append more memories into this array. 
-   
-   Each photo object contains:
-     1. url: The absolute image link (supports Unsplash, custom CDN, or local paths)
-     2. caption: Cursive handwritten text displayed on the lower edge of the Polaroid board.
-     3. info: Optional historical timestamp or geographic coordinates.
-
-   📌 修改与添加照片说明：
-   本相册支持动态计算与无限翻页，您只需在下方数组中添加、删除或修改对象。
-   每一项会完美化身成 3D 相册书的一页纸面。
-   ========================================================================================= */
-const PHOTOS = [
-  { url: "https://bu.dusays.com/2026/01/21/6970efa67bcbb.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970efa676419.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970efa67bcaa.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970efa6795bf.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970efa66de1e.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970efa676aad.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970efa66d689.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970efa6720bd.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970efa66fc3d.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef90be199.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef90a02d7.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef90bd850.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef90b2340.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef90bf772.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef90bb839.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef90a31f0.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef9097e44.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef7d3ea3f.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef7d33962.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef7d41520.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef7d39116.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef7d33407.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef7d34387.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef7d085c9.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef7d17db5.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef7d08ac9.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef5f00530.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef5ef1c3f.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef5da04d7.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef5da8a0c.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef5d9e62e.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970ef5d890a6.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970eeb8a0404.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970eeb891e95.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970eeb88dd77.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970eeb875405.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970eeb872683.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970eeb854bc3.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970eeb854b9c.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970e4859d917.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970e48598a57.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970e48593242.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970e48598be8.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970e485844dd.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970e4858440d.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970e48584f60.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970e48584eec.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a257d4ed2.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a257bbb79.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/21/6970efbbedff0.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a257d6781.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a257c9d1e.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a257da8f1.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a257d9d3f.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a257bc6f1.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a257cb88b.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a257c7429.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a276d539c.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a2767f01e.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a27677b83.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a257d92bb.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a2771a4c4.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a2770839a.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a276e475d.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a276e0318.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a28a361c1.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a28aa2e5f.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a28ab0404.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a28ace216.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a28adda51.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a28adda03.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a29c326e5.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a28adeb5c.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a28adba78.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a28adda1f.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a29c54bfc.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a29c4a846.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a29c448c0.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a29c3d8b2.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a302c31fa.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a29c592a8.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a29c5d586.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/22/6971a29c32bf4.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/697783e160a14.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/25/6975e4aa24c18.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/25/6975e4aa24c6d.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/6977850b6602f.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/6977858242a18.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/6977858242a73.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/697785824ab11.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/6977858246fc2.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/697785824c40a.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/6977858251066.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/697785ca3bb9b.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/697785ca3f4d7.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/697785ca3db2b.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/697785ca40b14.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/697785ca3f872.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/697785ca35921.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/697785caab77c.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/697785dc26752.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/697785ca3bc36.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/69778e4821bff.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/69778e4831f25.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/69778e482fc31.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/69778e4823308.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/69778e48322a8.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/69778e482dea6.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/69778e483a808.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/69778e48226f2.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/69778e4826a29.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/69778e7099f53.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/69778e709e70e.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/69778e708741a.jpg", caption: "Snapshot // SX-70 Series" },
-  { url: "https://bu.dusays.com/2026/01/26/69778e482bb2e.jpg", caption: "Snapshot Final" }
-];
+import { X, ChevronLeft, ChevronRight, BookOpen } from 'lucide-react';
+import { PHOTOS } from '../../data/photos';
 
 interface Sx70PageProps {
   key?: string;
@@ -143,11 +11,86 @@ interface Sx70PageProps {
 
 export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
   const [currentPage, setCurrentPage] = useState(0); // 0 is cover, 1..totalSheets-1 are pages inside
-  const [scale, setScale] = useState(1);
+  const [scale, setScale] = useState(() => {
+    if (typeof window === 'undefined') return 1;
+    const vh = window.innerHeight;
+    const vw = window.innerWidth;
+    const isMob = vw < 768;
+    const targetWidth = isMob ? 920 : 1000;
+    const targetHeight = 680;
+    const scaleX = (vw - 80) / targetWidth;
+    const scaleY = (vh - 120) / targetHeight;
+    return Math.min(1.2, scaleX, scaleY);
+  });
   const [hoverRot, setHoverRot] = useState({ x: 0, y: 0 });
   const [isHovering, setIsHovering] = useState(false);
   const [isDragging, setIsDragging] = useState(false); // Use state instead of ref for transition control
   const containerRef = useRef<HTMLDivElement>(null);
+  
+  // Dynamic book container scaling for narrow/mobile screens to prevent overflow
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
+  const [zoomedPhotoUrl, setZoomedPhotoUrl] = useState<string | null>(null);
+  const [zoomedSide, setZoomedSide] = useState<'left' | 'right' | null>(null);
+  const [isReady, setIsReady] = useState(false);
+  const [isInteracting, setIsInteracting] = useState(false);
+  const justZoomedRef = useRef(false);
+
+  const handleZoomToggle = (url: string, side: 'left' | 'right') => {
+    if (!isReady || isDraggingInternalRef.current) return;
+    setZoomedPhotoUrl(url);
+    setZoomedSide(side);
+    playFeedback();
+    
+    // Reset hover rotation to starting position for smoother transition
+    setHoverRot({ x: 0, y: 0 });
+    
+    justZoomedRef.current = true;
+    setTimeout(() => { justZoomedRef.current = false; }, 500);
+  };
+
+  const handleZoomOut = () => {
+    if (!isReady) return;
+    setZoomedPhotoUrl(null);
+    setZoomedSide(null);
+    playFeedback();
+    
+    // Reset hover rotation for exit transition
+    setHoverRot({ x: 0, y: 0 });
+    
+    justZoomedRef.current = true;
+    setTimeout(() => { justZoomedRef.current = false; }, 500);
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsReady(true);
+      setIsInteracting(true);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const handleResize = () => {
+      if (!containerRef.current) return;
+      const vh = window.innerHeight;
+      const vw = window.innerWidth;
+      setIsMobile(vw < 768);
+      
+      // Calculate scale based on both width (840px book spread + padding) and height (530px book + buttons)
+      const targetWidth = currentPage > 0 ? (vw < 768 ? 920 : 1000) : 600; 
+      const targetHeight = 680;
+      
+      const scaleX = (vw - 80) / targetWidth;
+      const scaleY = (vh - 120) / targetHeight;
+      const newScale = Math.min(1.2, scaleX, scaleY);
+      setScale(newScale);
+    };
+
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [currentPage]);
+
   const isOpen = currentPage > 0;
 
   // Fully closing the book when currentPage is 0
@@ -166,7 +109,42 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
   // Sheets 1..23 cover 46 photos (1..46). Sheet 24 Front is Photo 47.
   // totalSheets = Math.ceil((PHOTOS.length + 1) / 2) + 1 (for guide/back cover sheet)
   // Total sheets calculation (without photo on inside cover)
-  const totalSheets = Math.ceil((PHOTOS.length + 1) / 2) + 1; 
+  const totalSheets = useMemo(() => Math.ceil((PHOTOS.length + 1) / 2) + 1, []); 
+
+  const visibleSheetIndices = useMemo(() => {
+    const indices = new Set<number>();
+    indices.add(0); // Front cover
+    indices.add(totalSheets - 1); // Back cover
+    
+    // Always include the current spread (currentPage and its partner)
+    const normalizedPage = currentPage % 2 === 0 ? currentPage : currentPage - 1;
+    indices.add(normalizedPage);
+    if (normalizedPage + 1 < totalSheets) indices.add(normalizedPage + 1);
+
+    if (isMobile) {
+      // Mobile optimization: Tight window for memory, just enough for the flip animation
+      const windowSize = 2; 
+      for (let i = normalizedPage - windowSize; i <= normalizedPage + windowSize; i++) {
+        if (i >= 0 && i < totalSheets) indices.add(i);
+      }
+      // Only keep covers for fixed stack feel
+      indices.add(0);
+      indices.add(totalSheets - 1);
+    } else {
+      // Desktop: Standard virtualization for smooth zoom/scroll
+      const windowSize = 8; 
+      for (let i = normalizedPage - windowSize; i <= normalizedPage + windowSize; i++) {
+        if (i >= 0 && i < totalSheets) indices.add(i);
+      }
+      
+      const step = 4;
+      for (let i = 0; i < totalSheets; i += step) {
+          indices.add(i);
+      }
+    }
+    
+    return Array.from(indices).sort((a, b) => a - b);
+  }, [totalSheets, currentPage, isMobile, zoomedPhotoUrl]);
 
   const handleNextPage = () => {
     if (currentPage < totalSheets - 1) {
@@ -184,6 +162,7 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
 
   // Click handler: distinguish between opening and turning
   const handleBookClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isReady) return;
     // If dragging happened, don't trigger click
     if (isDraggingInternalRef.current) return;
 
@@ -205,16 +184,29 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
     }
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
+  const handleMouseMove = (e: React.MouseEvent | React.TouchEvent) => {
     setIsHovering(true);
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
     
+    let clientX, clientY;
+    if ('touches' in e) {
+      clientX = e.touches[0].clientX;
+      clientY = e.touches[0].clientY;
+    } else {
+      clientX = e.clientX;
+      clientY = e.clientY;
+    }
+
     // Track relative to the entire screen for a better 'immersion'
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    const x = (clientX - rect.left) / rect.width - 0.5;
+    const y = (clientY - rect.top) / rect.height - 0.5;
     
-    const multiplier = isOpen ? 6 : 12;
+    // Disable hover rotation during the initial phase of zoom to keep animation smooth
+    if (justZoomedRef.current) return;
+
+    const factor = zoomedPhotoUrl ? 0.08 : 1;
+    const multiplier = (isOpen ? 8 : 15) * factor;
     setHoverRot({ x: y * -multiplier, y: x * multiplier });
   };
 
@@ -228,6 +220,7 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
   const isDraggingInternalRef = useRef(false);
 
   const startDrag = (clientX: number) => {
+    if (!isReady) return;
     dragStartX.current = clientX;
     isDraggingInternalRef.current = false;
   };
@@ -257,29 +250,6 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
     }, 50);
   };
 
-  // Dynamic book container scaling for narrow/mobile screens to prevent overflow
-  useEffect(() => {
-    const handleResize = () => {
-      if (!containerRef.current) return;
-      const vh = window.innerHeight;
-      const vw = window.innerWidth;
-      
-      // Calculate scale based on both width (840px book spread + padding) and height (530px book + buttons)
-      const targetWidth = isOpen ? 1000 : 600; // Extra room for side buttons on desktop
-      const targetHeight = 680;
-      
-      const scaleW = vw / targetWidth;
-      const scaleH = vh / targetHeight;
-      
-      const computedScale = Math.min(1.0, scaleW, scaleH);
-      setScale(computedScale * 0.95);
-    };
-
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, [isOpen]);
-
   // Keyboard Navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -291,32 +261,201 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, currentPage]);
 
+  const renderPageContent = (
+    sheetIdx: number, 
+    side: "front" | "back", 
+    totalSheets: number
+  ): React.ReactNode => {
+    
+    // PAGE DISPATCHER:
+    // Sheet 0 Front: Cover
+    if (sheetIdx === 0 && side === "front") {
+      return (
+        <div 
+          className="w-full h-full bg-[#F2BAC9] flex flex-col items-center justify-center select-none relative overflow-hidden"
+        >
+          {/* Cardboard Edge Detail (Simulated thickness) */}
+          <div className="absolute right-0 top-0 bottom-0 w-1.5 bg-black/5 z-20 pointer-events-none" />
+          
+          {/* Recessed Square Frame */}
+          <div className="relative group perspective-1000">
+            {/* Outer Cardboard Surface - Inset shadow only as requested, border removed */}
+            <div className="relative w-72 h-72 bg-[#F2BAC9] p-0 rounded-sm shadow-[inset_0_0_60px_rgba(0,0,0,0.08)] flex items-center justify-center overflow-hidden">
+              {/* The photo itself with an inner shadow */}
+              <div className="relative w-[250px] h-[250px] bg-stone-900 overflow-hidden rounded-[2px]">
+                <img 
+                  src="https://bu.dusays.com/2026/06/13/6a2d6ebf79e9a.png" 
+                  alt="Cover"
+                  className="w-full h-full object-cover grayscale-[10%] contrast-110 saturate-[90%] select-none pointer-events-none"
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                />
+                {/* Inner Shadow Layer on the image as requested */}
+                <div className="absolute inset-0 shadow-[inset_0_2px_10px_rgba(0,0,0,0.6)] pointer-events-none z-20" />
+              </div>
+            </div>
+  
+            {/* Cardboard Surface Texture Overlay (Subtle grain) */}
+            <div className="absolute inset-0 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/cartographer.png')] opacity-[0.04]" />
+          </div>
+        </div>
+      );
+    }
+  
+    // Back cover
+    if (sheetIdx === totalSheets - 1 && side === "back") {
+      return (
+        <div 
+          className="w-full h-full bg-[#1A0F09] text-[#F3EEE3] flex flex-col justify-between p-8 select-none relative overflow-hidden"
+        >
+          <div className="absolute inset-4 sm:inset-5 border-2 border-double border-amber-600/20 rounded-lg pointer-events-none" />
+          <div className="absolute right-0 top-0 bottom-0 w-2.5 bg-black/40 pointer-events-none" />
+          <div className="text-center font-mono text-[9px] tracking-[0.3em] text-amber-500/60 uppercase font-bold mt-4">
+            LAND CAMERA LEATHER
+          </div>
+          <div className="my-auto text-center space-y-4">
+            <div className="text-2xl font-serif text-[#E8E2D9] tracking-[0.2em] font-semibold">
+              閣 誌
+            </div>
+            <p className="text-[10px] uppercase font-mono tracking-widest text-stone-500">
+              SX-70 Edition Back cover
+            </p>
+            <div className="w-10 h-[1px] bg-amber-600/20 mx-auto" />
+          </div>
+        </div>
+      );
+    }
+  
+    // Calculate photo index
+    // Fixed photo indexing
+    let activePhotoIdx = -1;
+    if (sheetIdx === 0 && side === "back") {
+      activePhotoIdx = 0;
+    } else if (sheetIdx > 0 && sheetIdx < totalSheets - 1) {
+      activePhotoIdx = side === "front" ? (2 * sheetIdx - 1) : (2 * sheetIdx);
+    }
+  
+    const photo = activePhotoIdx >= 0 && activePhotoIdx < PHOTOS.length ? PHOTOS[activePhotoIdx] : null;
+  
+    // Only show "End of Stream" on the last logical page
+    const showEndMessage = !photo && (sheetIdx === totalSheets - 1 && side === "front");
+  
+    const isPaperPage = !((sheetIdx === 0 && side === "front") || (sheetIdx === totalSheets - 1 && side === "back"));
+    const isInsideCover = (sheetIdx === 0 && side === "back") || (sheetIdx === totalSheets - 1 && side === "front");
+  
+    return (
+      <div 
+        className={`w-full h-full flex flex-col items-center justify-center p-6 relative
+          ${isPaperPage ? 'bg-[#0A0A0A]' : (sheetIdx === 0 && side === "front" ? 'bg-[#1A0F09]' : 'bg-[#F8F6F0]')}
+        `}
+        style={isPaperPage ? {
+          backgroundImage: isInsideCover ? 'none' : `
+            linear-gradient(45deg, rgba(255,255,255,0.035) 0.5px, transparent 0.5px),
+            linear-gradient(-45deg, rgba(255,255,255,0.035) 0.5px, transparent 0.5px)
+          `,
+          backgroundSize: '4px 4px',
+          boxShadow: isInsideCover ? 'inset 0 0 80px rgba(0,0,0,0.9)' : 'inset 0 0 120px rgba(0,0,0,0.85)'
+        } : {}}
+      >
+        {/* Universal Interaction Zones: Top for Zoom, blocking click flips */}
+        {!zoomedPhotoUrl && isPaperPage && (
+          <div className="absolute inset-x-6 inset-y-6 flex flex-col z-[30]">
+            <div 
+              className="h-1/2 w-full cursor-zoom-in"
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                if (photo) handleZoomToggle(photo.url, side === "front" ? "right" : "left");
+              }}
+              onClick={(e) => e.stopPropagation()}
+            />
+            <div className="h-1/2 w-full pointer-events-none" />
+          </div>
+        )}
+
+        {isInsideCover && (
+          <div className="absolute inset-4 border border-white/5 rounded-lg pointer-events-none" />
+        )}
+        {photo && (Math.abs(sheetIdx - currentPage) <= (isMobile ? 3 : 8)) ? (
+          <div className="w-full h-full flex flex-col items-center justify-center">
+            {/* Pure Image View with subtle depth shadow */}
+            <div className="relative h-full flex items-center justify-center overflow-hidden">
+              <img 
+                src={photo.url} 
+                alt={photo.caption}
+                className="max-w-full max-h-full object-contain shadow-[0_4px_16px_rgba(0,0,0,0.3)] select-none pointer-events-none"
+                loading={Math.abs(sheetIdx - currentPage) <= 1 ? "eager" : "lazy"}
+                decoding="async"
+                draggable={false}
+              />
+            </div>
+          </div>
+        ) : showEndMessage ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-center space-y-2 text-stone-700">
+            <BookOpen className="w-8 h-8 opacity-20 mx-auto" />
+            <p className="font-mono text-[9px] uppercase tracking-widest">End of Stream</p>
+          </div>
+        ) : (
+          <div className="w-full h-full" />
+        )}
+      </div>
+    );
+  };
+
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      initial={{ opacity: 0, filter: 'blur(20px)' }}
+      animate={{ opacity: 1, filter: 'blur(0px)' }}
       exit={{ opacity: 0 }}
+      transition={{ duration: 1.2, ease: 'easeOut' }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      style={{ 
+      style={isMobile ? {
+        backgroundColor: '#FCFAF7',
+        backdropFilter: 'none',
+        WebkitBackdropFilter: 'none'
+      } : { 
         backgroundColor: 'rgba(255, 255, 255, 0.01)',
         backdropFilter: 'blur(16px) saturate(160%)',
         WebkitBackdropFilter: 'blur(16px) saturate(160%)'
       }}
-      className="fixed inset-0 z-50 text-stone-850 flex flex-col items-center justify-center overflow-hidden cursor-default select-none transition-all duration-300"
+      className="fixed inset-0 z-50 text-stone-850 flex flex-col items-center justify-center overflow-hidden cursor-default select-none"
     >
+      {/* Global interaction blocker during entry animation */}
+      {!isInteracting && (
+        <div className="fixed inset-0 z-[200] cursor-wait" onClick={(e) => e.stopPropagation()} />
+      )}
+
+      {/* Background Double Click to Zoom Out - Now the only place to zoom out */}
+      {zoomedPhotoUrl && (
+        <div 
+          className="absolute inset-0 z-40 bg-black/10 cursor-alias" 
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            handleZoomOut();
+          }}
+          onClick={(e) => e.stopPropagation()}
+        />
+      )}
+
       {/* Primary 3D Interaction Stage */}
       <main 
         ref={containerRef}
         className="relative w-full h-full flex flex-col items-center justify-center p-4"
         onMouseDown={(e) => startDrag(e.clientX)}
         onMouseMove={(e) => {
+          handleMouseMove(e);
           moveDrag(e.clientX);
         }}
         onMouseUp={(e) => endDrag(e.clientX)}
         onTouchStart={(e) => startDrag(e.touches[0].clientX)}
-        onTouchMove={(e) => moveDrag(e.touches[0].clientX)}
-        onTouchEnd={(e) => endDrag(e.changedTouches[0].clientX)}
+        onTouchMove={(e) => {
+          moveDrag(e.touches[0].clientX);
+        }}
+        onTouchEnd={(e) => {
+          if (e.changedTouches && e.changedTouches.length > 0) {
+            endDrag(e.changedTouches[0].clientX);
+          }
+        }}
       >
         {/* Book Container with Side Buttons on Desktop Screen */}
         <div className="relative flex items-center gap-4 md:gap-12 lg:gap-24">
@@ -325,7 +464,8 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
           {isOpen && (
             <button
               onClick={(e) => { e.stopPropagation(); handlePrevPage(); }}
-              className="hidden md:flex w-12 h-12 items-center justify-center p-2.5 rounded-none border border-stone-800/20 hover:border-stone-800 bg-white/20 text-stone-800 hover:bg-white/40 transition-all shadow-sm active:scale-95 cursor-pointer backdrop-blur-md"
+              onDoubleClick={(e) => e.stopPropagation()}
+              className="hidden md:flex w-12 h-12 items-center justify-center p-2.5 rounded-none border border-stone-800/20 hover:border-stone-800 bg-white/20 text-stone-800 hover:bg-white/40 transition-all shadow-sm active:scale-95 cursor-pointer backdrop-blur-md z-[110]"
               style={{ transform: `scale(${1/scale})` }}
             >
               <ChevronLeft className="w-6 h-6" />
@@ -337,20 +477,31 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
             style={{ 
               transform: `scale(${scale})`,
               perspective: "2500px",
-              transition: "transform 0.8s cubic-bezier(0.22, 1, 0.36, 1)"
+              transition: "transform 1s cubic-bezier(0.22, 1, 0.36, 1)",
+              zIndex: zoomedPhotoUrl ? 100 : "auto"
             }}
           >
-            <div 
-              onClick={handleBookClick}
-              className="relative h-[530px] cursor-pointer"
+            <motion.div 
+              onClick={(e) => {
+                if (!zoomedPhotoUrl) {
+                  handleBookClick(e);
+                }
+              }}
+              className="relative h-[530px]"
+              animate={{
+                transform: isOpen 
+                  ? `rotateX(${hoverRot.x + (zoomedPhotoUrl ? 0 : 5)}deg) rotateY(${hoverRot.y}deg) rotateZ(0deg) translateZ(${zoomedPhotoUrl ? '950px' : '0px'}) translateX(${zoomedPhotoUrl ? (zoomedSide === 'left' ? '210px' : '-210px') : '0px'})` 
+                  : `rotateX(${hoverRot.x}deg) rotateY(${hoverRot.y}deg) rotateZ(0deg) translateX(-205px)`,
+              }}
+              transition={{
+                duration: 1,
+                ease: [0.22, 1, 0.36, 1]
+              }}
               style={{
                 width: "840px",
                 transformStyle: "preserve-3d",
-                transform: isOpen 
-                  ? `rotateX(${hoverRot.x + 5}deg) rotateY(${hoverRot.y}deg) rotateZ(0deg)` 
-                  : `rotateX(${hoverRot.x}deg) rotateY(${hoverRot.y}deg) rotateZ(0deg) translateX(-205px)`,
-                transition: "transform 0.8s cubic-bezier(0.22, 1, 0.36, 1)",
-                willChange: "transform"
+                willChange: isMobile ? "auto" : "transform",
+                cursor: zoomedPhotoUrl ? "default" : "pointer"
               }}
             >
               {/* Spine Binder (Integrated persistent element) */}
@@ -368,27 +519,16 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
                 <div className="w-3 h-5 rounded bg-black/60 shadow-inner border border-white/5" />
               </div>
 
-              {/* 3D Sheets with Windowing for Performance */}
-              {Array.from({ length: totalSheets }).map((_, sheetIdx) => {
-                // Optimization: Only render sheets near the current page, or covers
-                // This prevents crashes on mobile due to too many 3D layers
-                const isNearCurrent = Math.abs(sheetIdx - currentPage) <= 6; // Increased buffer for smoother transition visibility
-                const isCover = sheetIdx === 0 || sheetIdx === totalSheets - 1;
-                
-                if (!isNearCurrent && !isCover) {
-                  // For far away sheets, we render a thin stack representation 
-                  const isVisibleInStack = sheetIdx % 8 === 0;
-                  if (!isVisibleInStack) return null;
-                }
-
+              {/* 3D Sheets with Selective Rendering for Performance */}
+              {visibleSheetIndices.map((sheetIdx) => {
                 const isFlipped = sheetIdx < currentPage;
                 const zIndex = isFlipped ? sheetIdx : totalSheets - sheetIdx;
                 const angle = isFlipped ? -180 : 0;
                 const thicknessFactor = 0.35; 
-                const thicknessZ = isFlipped ? -(sheetIdx * thicknessFactor) : ((totalSheets - sheetIdx) * thicknessFactor);
+                const thicknessZ = isFlipped ? (sheetIdx * thicknessFactor) : ((totalSheets - sheetIdx) * thicknessFactor);
 
                 return (
-                  <div
+                  <motion.div
                     key={sheetIdx}
                     className="absolute top-0 bottom-0 w-[412px]"
                     style={{
@@ -396,9 +536,18 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
                       transformOrigin: "left center",
                       transformStyle: "preserve-3d",
                       zIndex: zIndex,
-                      transform: `rotateY(${angle}deg) translateZ(${thicknessZ}px) rotateY(${!isOpen ? -0.3 * (totalSheets - sheetIdx) : 0}deg)`,
-                      transition: "transform 0.8s cubic-bezier(0.22, 1, 0.36, 1)",
-                      willChange: "transform"
+                    }}
+                    initial={false}
+                    animate={{ 
+                      rotateY: angle + (!isOpen ? -0.3 * (totalSheets - sheetIdx) : 0),
+                      z: thicknessZ,
+                    }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: isMobile ? 65 : 45, 
+                      damping: 22,
+                      mass: 0.9,
+                      restDelta: 0.001
                     }}
                   >
                     <div 
@@ -424,17 +573,18 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
                       <div className={`absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-black/60 to-transparent pointer-events-none z-10 ${sheetIdx === totalSheets - 1 ? 'opacity-0' : 'opacity-100'}`} />
                       {renderPageContent(sheetIdx, "back", totalSheets)}
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
-            </div>
+            </motion.div>
           </div>
 
           {/* Desktop Right Nav Button */}
           {isOpen && (
             <button
               onClick={(e) => { e.stopPropagation(); handleNextPage(); }}
-              className="hidden md:flex w-12 h-12 items-center justify-center p-2.5 rounded-none border border-stone-800/20 hover:border-stone-800 bg-white/20 text-stone-800 hover:bg-white/40 transition-all shadow-sm active:scale-95 cursor-pointer backdrop-blur-md"
+              onDoubleClick={(e) => e.stopPropagation()}
+              className="hidden md:flex w-12 h-12 items-center justify-center p-2.5 rounded-none border border-stone-800/20 hover:border-stone-800 bg-white/20 text-stone-800 hover:bg-white/40 transition-all shadow-sm active:scale-95 cursor-pointer backdrop-blur-md z-[110]"
               style={{ transform: `scale(${1/scale})` }}
             >
               <ChevronRight className="w-6 h-6" />
@@ -445,24 +595,26 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
         {/* Removed redundant standalone shadows */}
 
         {/* Mobile / Tablet Controls (Visible when small screen) */}
-        <div className="mt-12 flex flex-col items-center gap-4 z-20 md:hidden">
+        <div className="mt-12 flex flex-col items-center gap-4 z-[110] md:hidden relative">
           <div className="flex items-center gap-5">
             <button
-              onClick={handlePrevPage}
+              onClick={(e) => { e.stopPropagation(); handlePrevPage(); }}
+              onDoubleClick={(e) => e.stopPropagation()}
               disabled={currentPage === 0}
               className="p-2.5 rounded-none border border-stone-800/20 hover:border-stone-800 bg-white/20 text-stone-800 hover:bg-white/40 disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-sm active:scale-95 cursor-pointer backdrop-blur-md"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="w-5 h-5 pointer-events-none" />
             </button>
-            <div className="px-4 py-1.5 bg-stone-800/10 rounded-none font-mono text-[10px] text-stone-600 tracking-widest uppercase">
+            <div className="px-4 py-1.5 bg-stone-800/10 rounded-none font-mono text-[10px] text-stone-600 tracking-widest uppercase pointer-events-none">
               {currentPage === 0 ? "Cover" : `P. ${currentPage}`}
             </div>
             <button
-              onClick={handleNextPage}
+              onClick={(e) => { e.stopPropagation(); handleNextPage(); }}
+              onDoubleClick={(e) => e.stopPropagation()}
               disabled={currentPage === totalSheets - 1}
               className="p-2.5 rounded-none border border-stone-800/20 hover:border-stone-800 bg-white/20 text-stone-800 hover:bg-white/40 disabled:opacity-30 disabled:cursor-not-allowed transition-all shadow-sm active:scale-95 cursor-pointer backdrop-blur-md"
             >
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="w-5 h-5 pointer-events-none" />
             </button>
           </div>
         </div>
@@ -470,135 +622,12 @@ export default function Sx70Page({ onClose, playFeedback }: Sx70PageProps) {
         {/* Floating Close Button */}
         <button 
           onClick={() => { playFeedback(); onClose(); }}
-          className="absolute top-8 right-8 md:right-12 p-2.5 rounded-none border border-stone-800/20 hover:border-stone-800 bg-white/20 text-stone-800 hover:bg-white/40 transition-all shadow-sm active:scale-95 cursor-pointer backdrop-blur-md z-50"
+          onDoubleClick={(e) => e.stopPropagation()}
+          className="absolute top-8 right-8 md:right-12 p-2.5 rounded-none border border-stone-800/20 hover:border-stone-800 bg-white/20 text-stone-800 hover:bg-white/40 transition-all shadow-sm active:scale-95 cursor-pointer backdrop-blur-md z-[110]"
         >
           <X className="w-5 h-5" />
         </button>
       </main>
     </motion.div>
-  );
-}
-
-function renderPageContent(
-  sheetIdx: number, 
-  side: "front" | "back", 
-  totalSheets: number
-): React.ReactNode {
-  
-  // PAGE DISPATCHER:
-  // Sheet 0 Front: Cover
-  if (sheetIdx === 0 && side === "front") {
-    return (
-      <div 
-        className="w-full h-full bg-[#F2BAC9] flex flex-col items-center justify-center select-none relative overflow-hidden"
-      >
-        {/* Cardboard Edge Detail (Simulated thickness) */}
-        <div className="absolute right-0 top-0 bottom-0 w-1.5 bg-black/5 z-20 pointer-events-none" />
-        
-        {/* Recessed Square Frame */}
-        <div className="relative group perspective-1000">
-          {/* Outer Cardboard Surface - Inset shadow only as requested, border removed */}
-          <div className="relative w-72 h-72 bg-[#F2BAC9] p-0 rounded-sm shadow-[inset_0_0_60px_rgba(0,0,0,0.08)] flex items-center justify-center overflow-hidden">
-            {/* The photo itself with an inner shadow */}
-            <div className="relative w-[250px] h-[250px] bg-stone-900 overflow-hidden rounded-[2px]">
-              <img 
-                src="https://bu.dusays.com/2026/06/13/6a2d6ebf79e9a.png" 
-                alt="Cover"
-                className="w-full h-full object-cover grayscale-[10%] contrast-110 saturate-[90%] select-none pointer-events-none"
-                referrerPolicy="no-referrer"
-                draggable={false}
-              />
-              {/* Inner Shadow Layer on the image as requested */}
-              <div className="absolute inset-0 shadow-[inset_0_2px_10px_rgba(0,0,0,0.6)] pointer-events-none z-20" />
-            </div>
-          </div>
-
-          {/* Cardboard Surface Texture Overlay (Subtle grain) */}
-          <div className="absolute inset-0 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/cartographer.png')] opacity-[0.04]" />
-        </div>
-      </div>
-    );
-  }
-
-  // Back cover
-  if (sheetIdx === totalSheets - 1 && side === "back") {
-    return (
-      <div 
-        className="w-full h-full bg-[#1A0F09] text-[#F3EEE3] flex flex-col justify-between p-8 select-none relative overflow-hidden"
-      >
-        <div className="absolute inset-4 sm:inset-5 border-2 border-double border-amber-600/20 rounded-lg pointer-events-none" />
-        <div className="absolute right-0 top-0 bottom-0 w-2.5 bg-black/40 pointer-events-none" />
-        <div className="text-center font-mono text-[9px] tracking-[0.3em] text-amber-500/60 uppercase font-bold mt-4">
-          LAND CAMERA LEATHER
-        </div>
-        <div className="my-auto text-center space-y-4">
-          <div className="text-2xl font-serif text-[#E8E2D9] tracking-[0.2em] font-semibold">
-            閣 誌
-          </div>
-          <p className="text-[10px] uppercase font-mono tracking-widest text-stone-500">
-            SX-70 Edition Back cover
-          </p>
-          <div className="w-10 h-[1px] bg-amber-600/20 mx-auto" />
-        </div>
-      </div>
-    );
-  }
-
-  // Calculate photo index
-  // Fixed photo indexing
-  let activePhotoIdx = -1;
-  if (sheetIdx === 0 && side === "back") {
-    activePhotoIdx = 0;
-  } else if (sheetIdx > 0 && sheetIdx < totalSheets - 1) {
-    activePhotoIdx = side === "front" ? (2 * sheetIdx - 1) : (2 * sheetIdx);
-  }
-
-  const photo = activePhotoIdx >= 0 && activePhotoIdx < PHOTOS.length ? PHOTOS[activePhotoIdx] : null;
-
-  // Only show "End of Stream" on the last logical page
-  const showEndMessage = !photo && (sheetIdx === totalSheets - 1 && side === "front");
-
-  const isPaperPage = !((sheetIdx === 0 && side === "front") || (sheetIdx === totalSheets - 1 && side === "back"));
-  const isInsideCover = (sheetIdx === 0 && side === "back") || (sheetIdx === totalSheets - 1 && side === "front");
-
-  return (
-    <div 
-      className={`w-full h-full flex flex-col items-center justify-center p-6 relative
-        ${isPaperPage ? 'bg-[#0A0A0A]' : (sheetIdx === 0 && side === "front" ? 'bg-[#1A0F09]' : 'bg-[#F8F6F0]')}
-      `}
-      style={isPaperPage ? {
-        backgroundImage: isInsideCover ? 'none' : `
-          linear-gradient(45deg, rgba(255,255,255,0.035) 0.5px, transparent 0.5px),
-          linear-gradient(-45deg, rgba(255,255,255,0.035) 0.5px, transparent 0.5px)
-        `,
-        backgroundSize: '4px 4px',
-        boxShadow: isInsideCover ? 'inset 0 0 80px rgba(0,0,0,0.9)' : 'inset 0 0 120px rgba(0,0,0,0.85)'
-      } : {}}
-    >
-      {isInsideCover && (
-        <div className="absolute inset-4 border border-white/5 rounded-lg pointer-events-none" />
-      )}
-      {photo ? (
-        <div className="w-full h-full flex flex-col items-center justify-center">
-          {/* Pure Image View with subtle depth shadow */}
-          <div className="relative w-full h-full flex items-center justify-center pointer-events-none select-none">
-            <img 
-              src={photo.url} 
-              alt={photo.caption}
-              className="max-w-full max-h-full object-contain shadow-[0_4px_16px_rgba(0,0,0,0.3)] select-none pointer-events-none"
-              loading="lazy"
-              draggable={false}
-            />
-          </div>
-        </div>
-      ) : showEndMessage ? (
-        <div className="flex-1 flex flex-col items-center justify-center text-center space-y-2 text-stone-700">
-          <BookOpen className="w-8 h-8 opacity-20 mx-auto" />
-          <p className="font-mono text-[9px] uppercase tracking-widest">End of Stream</p>
-        </div>
-      ) : (
-        <div className="w-full h-full" />
-      )}
-    </div>
   );
 }

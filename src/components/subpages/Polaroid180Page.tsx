@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 import BlurImage from '../BlurImage';
@@ -62,15 +62,23 @@ const PHOTOS = [
 ];
 
 export default function Polaroid180Page({ onClose, playFeedback }: Polaroid180PageProps) {
+  const [isInteracting, setIsInteracting] = useState(false);
+
+  useEffect(() => {
+    const lockTimer = setTimeout(() => setIsInteracting(true), 1000);
+    return () => clearTimeout(lockTimer);
+  }, []);
+
   const shuffledPhotos = useMemo(() => {
     return [...PHOTOS].sort(() => Math.random() - 0.5);
   }, []);
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      initial={{ opacity: 0, filter: 'blur(20px)' }}
+      animate={{ opacity: 1, filter: 'blur(0px)' }}
       exit={{ opacity: 0 }}
+      transition={{ duration: 1, ease: 'easeOut' }}
       style={{ 
         backgroundColor: 'rgba(255, 255, 255, 0.01)',
         backdropFilter: 'blur(16px) saturate(160%)',
@@ -78,6 +86,10 @@ export default function Polaroid180Page({ onClose, playFeedback }: Polaroid180Pa
       }}
       className="fixed inset-0 z-50 flex flex-col no-scrollbar overflow-hidden"
     >
+      {/* Interaction blocker */}
+      {!isInteracting && (
+        <div className="fixed inset-0 z-[200] cursor-wait" onClick={(e) => e.stopPropagation()} />
+      )}
       <header className="flex justify-between items-center px-6 py-8 md:px-12 shrink-0 select-none">
         <div className="space-y-1">
           <h1 className="text-2xl md:text-3xl font-serif tracking-widest uppercase text-stone-900 drop-shadow-sm">FUJIFILM INSTAX</h1>

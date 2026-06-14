@@ -154,10 +154,15 @@ const SOCIAL_LINKS = [
 
 export default function ComputerPage({ onClose, playFeedback }: ComputerPageProps) {
   const [time, setTime] = useState(new Date());
+  const [isInteracting, setIsInteracting] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
-    return () => clearInterval(timer);
+    const lockTimer = setTimeout(() => setIsInteracting(true), 1000);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(lockTimer);
+    };
   }, []);
 
   const formatTime = (date: Date) => {
@@ -170,12 +175,17 @@ export default function ComputerPage({ onClose, playFeedback }: ComputerPageProp
 
   return (
     <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      initial={{ opacity: 0, filter: 'blur(20px)' }}
+      animate={{ opacity: 1, filter: 'blur(0px)' }}
       exit={{ opacity: 0 }}
+      transition={{ duration: 1, ease: 'easeOut' }}
       className="fixed inset-0 z-[1000] bg-[#9e9e9e] flex flex-col antialiased select-none overflow-hidden"
       style={{ fontFamily: '"DotGothic16", monospace' }}
     >
+      {/* Interaction blocker */}
+      {!isInteracting && (
+        <div className="fixed inset-0 z-[2000] cursor-wait" onClick={(e) => e.stopPropagation()} />
+      )}
       <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet" />
       
       {/* Macintosh System 7 Menu Bar */}

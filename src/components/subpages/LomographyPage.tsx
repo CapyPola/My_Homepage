@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { X } from 'lucide-react';
 import BlurImage from '../BlurImage';
+import { LOMOGRAPHY_PHOTOS } from '../../data/photos_lomography';
 
 interface LomographyPageProps {
   key?: string;
@@ -119,23 +120,46 @@ const PHOTOS = [
 ];
 
 export default function LomographyPage({ onClose, playFeedback }: LomographyPageProps) {
+  const [isInteracting, setIsInteracting] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window !== 'undefined') return window.innerWidth < 768;
+    return false;
+  });
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    const lockTimer = setTimeout(() => setIsInteracting(true), 1000);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      clearTimeout(lockTimer);
+    };
+  }, []);
+
   // Randomize the photo order every time the component is mounted (when the subpage opens)
   const shuffledPhotos = useMemo(() => {
-    return [...PHOTOS].sort(() => Math.random() - 0.5);
+    return [...LOMOGRAPHY_PHOTOS].sort(() => Math.random() - 0.5);
   }, []);
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      initial={{ opacity: 0, filter: 'blur(20px)' }}
+      animate={{ opacity: 1, filter: 'blur(0px)' }}
       exit={{ opacity: 0 }}
-      style={{ 
+      transition={{ duration: 1, ease: 'easeOut' }}
+      style={isMobile ? {
+        backgroundColor: '#F9F7F5'
+      } : { 
         backgroundColor: 'rgba(255, 255, 255, 0.01)',
         backdropFilter: 'blur(16px) saturate(160%)',
         WebkitBackdropFilter: 'blur(16px) saturate(160%)'
       }}
       className="fixed inset-0 z-50 flex flex-col no-scrollbar overflow-hidden"
     >
+      {/* Interaction blocker */}
+      {!isInteracting && (
+        <div className="fixed inset-0 z-[200] cursor-wait" onClick={(e) => e.stopPropagation()} />
+      )}
       {/* Navigation Header */}
       <header className="flex justify-between items-center px-6 py-8 md:px-12 shrink-0 select-none">
         <div className="space-y-1">
