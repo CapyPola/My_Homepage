@@ -665,8 +665,8 @@ export default function MinimalTheme({ onThemeChange }: MinimalThemeProps) {
             className="w-full lg:col-span-12 border border-white/20 rounded-xl p-4 sm:p-5 shadow-2xl relative flex flex-col md:flex-row items-center justify-between gap-4 z-40"
           >
             {/* Left: Clock, date and dynamic scrolling quote */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 w-full md:w-auto">
-              <div className="flex items-baseline gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 w-full md:flex-1 min-w-0">
+              <div className="flex items-baseline gap-3 shrink-0">
                 <span className="text-xl sm:text-2xl font-mono tracking-wider text-white font-medium select-none" style={textShadowStyle}>
                   {currentTime || '00:00:00'}
                 </span>
