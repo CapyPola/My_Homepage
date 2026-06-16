@@ -1,3 +1,5 @@
+export type AppTheme = 'desk' | 'minimal' | 'retro';
+
 export interface DeskItem {
   id: string;
   title: string;
