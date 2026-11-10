@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AppTheme } from '../types';
-import { ChevronDown, Palette, Monitor, Laptop, Zap } from 'lucide-react';
+import { ChevronDown, Palette, Monitor, Laptop, Waves, Layout } from 'lucide-react';
 
 interface ThemeSwitcherProps {
   currentTheme: AppTheme;
@@ -10,7 +10,7 @@ interface ThemeSwitcherProps {
 
 const THEMES: { id: AppTheme; name: string; nameZh: string; icon: React.ReactNode; color: string }[] = [
   { id: 'desk', name: 'Vintage Desk', nameZh: '复古桌面', icon: <Monitor size={14} />, color: 'bg-stone-500' },
-  { id: 'minimal', name: 'Minimalist', nameZh: '极简毛玻璃', icon: <Laptop size={14} />, color: 'bg-blue-500' },
+  { id: 'landing', name: 'Editorial Landing', nameZh: '极简主页', icon: <Layout size={14} />, color: 'bg-indigo-600' },
 ];
 
 export default function ThemeSwitcher({ currentTheme, onThemeChange }: ThemeSwitcherProps) {

@@ -3,31 +3,44 @@ import { AnimatePresence, motion } from 'motion/react';
 import { AppTheme } from './types';
 import ThemeSwitcher from './components/ThemeSwitcher';
 import DeskTheme from './components/themes/DeskTheme';
-import MinimalTheme from './components/themes/MinimalTheme';
-import RetroTheme from './components/themes/RetroTheme';
+import LandingTheme from './components/themes/LandingTheme';
 
 export default function App() {
-  const [theme, setTheme] = useState<AppTheme>('desk');
+  const [theme, setTheme] = useState<AppTheme>(() => {
+    const themes: AppTheme[] = ['desk', 'landing'];
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem('capypola_theme');
+      } catch {
+        // ignore
+      }
+      const randomTheme = themes[Math.floor(Math.random() * themes.length)];
+      return randomTheme;
+    }
+    return 'desk';
+  });
   const [isSubpageOpen, setIsSubpageOpen] = useState(false);
+
+  const handleThemeChange = (newTheme: AppTheme) => {
+    setTheme(newTheme);
+  };
 
   const renderTheme = () => {
     switch (theme) {
       case 'desk':
         return <DeskTheme key="desk" onSubpageToggle={setIsSubpageOpen} />;
-      case 'minimal':
-        return <MinimalTheme key="minimal" onThemeChange={setTheme} />;
-      case 'retro':
-        return <RetroTheme key="retro" />;
+      case 'landing':
+        return <LandingTheme key="landing" onThemeChange={handleThemeChange} />;
       default:
-        return <DeskTheme key="default" onSubpageToggle={setIsSubpageOpen} />;
+        return <DeskTheme key="desk" onSubpageToggle={setIsSubpageOpen} />;
     }
   };
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-stone-100">
-      {/* Universal Theme Switcher - Hidden when subpage is open or on minimal glass theme */}
+    <div className="relative w-screen h-screen overflow-hidden bg-stone-900">
+      {/* Universal Theme Switcher - Hidden when subpage is open or on self-contained theme headers */}
       <AnimatePresence>
-        {!isSubpageOpen && theme !== 'minimal' && (
+        {!isSubpageOpen && theme !== 'landing' && (
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -36,7 +49,7 @@ export default function App() {
           >
             <ThemeSwitcher 
               currentTheme={theme} 
-              onThemeChange={(newTheme) => setTheme(newTheme)} 
+              onThemeChange={handleThemeChange} 
             />
           </motion.div>
         )}

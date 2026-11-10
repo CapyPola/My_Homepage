@@ -1,4 +1,4 @@
-export type AppTheme = 'desk' | 'minimal' | 'retro';
+export type AppTheme = 'desk' | 'landing';
 
 export interface DeskItem {
   id: string;

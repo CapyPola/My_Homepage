@@ -89,6 +89,83 @@ const PixelIcons = {
       <rect x="8" y="22" width="8" height="2" fill="currentColor" />
     </svg>
   ),
+  Xmas: () => (
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-current">
+      {/* Top Star */}
+      <rect x="15" y="3" width="2" height="2" fill="currentColor" />
+      {/* Tree Top Tier */}
+      <rect x="15" y="6" width="2" height="2" fill="currentColor" />
+      <rect x="13" y="8" width="6" height="2" fill="currentColor" />
+      <rect x="11" y="10" width="10" height="2" fill="currentColor" />
+      {/* Tree Middle Tier */}
+      <rect x="9" y="12" width="14" height="2" fill="currentColor" />
+      <rect x="7" y="14" width="18" height="2" fill="currentColor" />
+      {/* Tree Bottom Tier */}
+      <rect x="5" y="16" width="22" height="2" fill="currentColor" />
+      <rect x="3" y="18" width="26" height="2" fill="currentColor" />
+      {/* Ornaments / Lights */}
+      <rect x="8" y="13" width="2" height="2" fill="currentColor" opacity="0.3" />
+      <rect x="18" y="15" width="2" height="2" fill="currentColor" opacity="0.3" />
+      <rect x="12" y="17" width="2" height="2" fill="currentColor" opacity="0.3" />
+      <rect x="22" y="17" width="2" height="2" fill="currentColor" opacity="0.3" />
+      {/* Trunk */}
+      <rect x="13" y="20" width="6" height="5" fill="currentColor" />
+      <rect x="11" y="25" width="10" height="2" fill="currentColor" />
+    </svg>
+  ),
+  Halftone: () => (
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-current">
+      {/* Halftone Dot Matrix */}
+      <rect x="5" y="5" width="2" height="2" fill="currentColor" />
+      <rect x="12" y="5" width="3" height="3" fill="currentColor" />
+      <rect x="19" y="5" width="4" height="4" fill="currentColor" />
+      <rect x="25" y="4" width="5" height="5" fill="currentColor" />
+
+      <rect x="5" y="12" width="3" height="3" fill="currentColor" />
+      <rect x="12" y="12" width="4" height="4" fill="currentColor" />
+      <rect x="19" y="11" width="5" height="5" fill="currentColor" />
+      <rect x="25" y="11" width="6" height="6" fill="currentColor" />
+
+      <rect x="4" y="19" width="4" height="4" fill="currentColor" />
+      <rect x="11" y="18" width="5" height="5" fill="currentColor" />
+      <rect x="18" y="18" width="6" height="6" fill="currentColor" />
+      <rect x="25" y="18" width="6" height="6" fill="currentColor" opacity="0.5" />
+
+      <rect x="4" y="25" width="5" height="5" fill="currentColor" />
+      <rect x="11" y="25" width="6" height="6" fill="currentColor" />
+      <rect x="18" y="25" width="6" height="6" fill="currentColor" opacity="0.5" />
+      <rect x="25" y="25" width="6" height="6" fill="currentColor" opacity="0.2" />
+    </svg>
+  ),
+  Snow: () => (
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-current">
+      {/* Central Cross */}
+      <rect x="15" y="4" width="2" height="24" fill="currentColor" />
+      <rect x="4" y="15" width="24" height="2" fill="currentColor" />
+      {/* Diagonals */}
+      <rect x="8" y="8" width="2" height="2" fill="currentColor" />
+      <rect x="10" y="10" width="2" height="2" fill="currentColor" />
+      <rect x="12" y="12" width="2" height="2" fill="currentColor" />
+      <rect x="22" y="8" width="2" height="2" fill="currentColor" />
+      <rect x="20" y="10" width="2" height="2" fill="currentColor" />
+      <rect x="18" y="12" width="2" height="2" fill="currentColor" />
+      <rect x="8" y="22" width="2" height="2" fill="currentColor" />
+      <rect x="10" y="20" width="2" height="2" fill="currentColor" />
+      <rect x="12" y="18" width="2" height="2" fill="currentColor" />
+      <rect x="22" y="22" width="2" height="2" fill="currentColor" />
+      <rect x="20" y="20" width="2" height="2" fill="currentColor" />
+      <rect x="18" y="18" width="2" height="2" fill="currentColor" />
+      {/* Outer Branches */}
+      <rect x="12" y="6" width="2" height="2" fill="currentColor" />
+      <rect x="18" y="6" width="2" height="2" fill="currentColor" />
+      <rect x="12" y="24" width="2" height="2" fill="currentColor" />
+      <rect x="18" y="24" width="2" height="2" fill="currentColor" />
+      <rect x="6" y="12" width="2" height="2" fill="currentColor" />
+      <rect x="6" y="18" width="2" height="2" fill="currentColor" />
+      <rect x="24" y="12" width="2" height="2" fill="currentColor" />
+      <rect x="24" y="18" width="2" height="2" fill="currentColor" />
+    </svg>
+  ),
   Finder: () => (
     <svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-current">
       <rect x="4" y="4" width="32" height="32" fill="white" />
@@ -141,6 +218,9 @@ const NAV_LINKS = [
   { name: "Pola Tools", url: "https://polatools.capypola.cn/", icon: PixelIcons.Pola },
   { name: "Perler Bead", url: "https://perlerbead.capypola.cn/", icon: PixelIcons.Bead },
   { name: "ASCII Art", url: "https://ascii.capypola.cn/", icon: PixelIcons.Ascii },
+  { name: "Merry Christmas", url: "https://xmas.capypola.cn/", icon: PixelIcons.Xmas },
+  { name: "Halftone Printing", url: "https://dots.capypola.cn/", icon: PixelIcons.Halftone },
+  { name: "SnowStorm", url: "https://vex.capypola.cn/", icon: PixelIcons.Snow },
   { name: "My Blog", url: "https://capypola.cn/", icon: PixelIcons.Blog }
 ];
 
@@ -352,7 +432,7 @@ export default function ComputerPage({ onClose, playFeedback }: ComputerPageProp
 
           {/* Window Status Bar */}
           <div className="h-6 border-t-2 border-black px-4 flex items-center justify-between text-[11px] font-bold bg-[#f0f0f0] tracking-tighter shrink-0">
-            <span>4 items found</span>
+            <span>{NAV_LINKS.length} items found</span>
             <div className="flex items-center gap-4">
                <span className="hidden sm:inline">Capacity: 1.4 MB</span>
                <div className="w-16 h-3 border-2 border-black p-[2px]">
